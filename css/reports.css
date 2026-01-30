@@ -477,7 +477,12 @@
 
 .chart-container {
   position: relative;
-  height: 200px;
+  height: 340px;
+  min-height: 240px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .custom-date-container {

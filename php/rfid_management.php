@@ -2,7 +2,7 @@
 // Check authentication and single session
 require_once 'auth_check.php';
 // Set page title and current page for navigation highlighting
-$pageTitle = "RFID and Car Pass Management";
+$pageTitle = "RFID and Vehicle Pass Management";
 $currentPage = "rfid_management";
 $cssFiles = ["rfid_management.css", "rfid_add_styles.css", "issue_rfid_modal.css"];
 $jsFiles = ["rfid_management.js", "admin-auth.js"];
@@ -177,47 +177,108 @@ include_once '../includes/header.php';
         </div>
       </div>
       <table class="rfid-table" id="pendingTable">
-  <thead>
-    <tr>
-      <th>Owner</th>
-      <th>Plate Number</th>
-      <th>Vehicle Type</th>
-      <th>Actions</th>
-    </tr>
-  </thead>
-  <tbody>
-    <?php if ($pendingResult && $pendingResult->num_rows > 0): ?>
-      <?php while ($row = $pendingResult->fetch_assoc()): ?>
-        <tr>
-          <td>
-            <div class="owner-info">
-              <strong><?php echo htmlspecialchars($row['fName'] . ' ' . $row['lName']); ?></strong>
-              <span class="owner-email" style="display:block; font-size: 0.8rem; color: #6c757d;">
-                Submitted: <?php echo date('M d, Y', strtotime($row['applicationDate'])); ?>
-              </span>
-            </div>
-          </td>
-          <td><span class="plate-number"><?php echo htmlspecialchars($row['plateNum']); ?></span></td>
-          <td><span class="vehicle-type"><?php echo htmlspecialchars($row['vehicleType']); ?></span></td>
-          <td>
-            <div class="action-buttons">
-              <?php
-                // Show Issue button when assets are missing; otherwise indicate Already Issued
-                $hasAssets = isset($row['stickerID']) && !empty($row['stickerID']) && isset($row['carpassid']) && !empty($row['carpassid']);
-                if ($hasAssets): ?>
-                  <button class="btn-issue" disabled title="Already Issued">Already Issued</button>
-                <?php else: ?>
-                  <button class="btn-issue" data-appid="<?php echo $row['applicationID']; ?>" data-plate="<?php echo htmlspecialchars($row['plateNum']); ?>">Issue RFID & Car Pass</button>
-                <?php endif; ?>
-            </div>
-          </td>
-        </tr>
-      <?php endwhile; ?>
-    <?php else: ?>
-      <tr><td colspan="4" class="no-data">No pending records found</td></tr>
-    <?php endif; ?>
-  </tbody>
-</table>
+        <thead>
+          <tr>
+            <th>Owner</th>
+            <th>Plate Number(s)</th>
+            <th>Vehicle Type(s)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php
+          if ($pendingResult && $pendingResult->num_rows > 0):
+            // Group pending vehicles by owner
+            $pendingOwners = [];
+            while ($row = $pendingResult->fetch_assoc()) {
+              $ownerKey = $row['OwnerID'];
+              if (!isset($pendingOwners[$ownerKey])) {
+                $pendingOwners[$ownerKey] = [
+                  'name' => $row['fName'] . ' ' . $row['lName'],
+                  'applicationDate' => $row['applicationDate'],
+                  'vehicles' => []
+                ];
+              }
+              $pendingOwners[$ownerKey]['vehicles'][] = [
+                'plateNum' => $row['plateNum'],
+                'vehicleType' => $row['vehicleType'],
+                'stickerID' => $row['stickerID'],
+                'carpassid' => $row['carpassid'],
+                'applicationID' => $row['applicationID']
+              ];
+            }
+            foreach ($pendingOwners as $ownerKey => $owner):
+          ?>
+            <tr>
+              <td>
+                <div class="owner-info">
+                  <span class="owner-name"><strong><?php echo htmlspecialchars($owner['name']); ?></strong></span>
+                  <span class="owner-email" style="display:block; font-size: 0.8rem; color: #6c757d;">
+                    Submitted: <?php echo date('M d, Y', strtotime($owner['applicationDate'])); ?>
+                  </span>
+                  <?php 
+                  // Example: Show registration code if available
+                  if (!empty($owner['vehicles'][0]['registration_code'])): ?>
+                    <span class="owner-regcode"><?php echo htmlspecialchars($owner['vehicles'][0]['registration_code']); ?></span>
+                  <?php endif; ?>
+                  <?php 
+                  // Show employment status for faculty/non-teaching only
+                  $role = $row['role'] ?? '';
+                  $employmentType = $row['employment_type'] ?? '';
+                  if ($role === 'faculty' || $role === 'non-teaching') {
+                    if (!empty($employmentType) && strtolower($employmentType) !== 'n/a') {
+                      $status = str_replace('_', ' ', strtolower($employmentType));
+                      $status = ucwords($status);
+                      // Normalize to Job Hire, Permanent, Part Time
+                      if (strpos($status, 'Job') !== false) {
+                        $status = 'Job Hire';
+                      } elseif (strpos($status, 'Permanent') !== false) {
+                        $status = 'Permanent';
+                      } elseif (strpos($status, 'Part Time') !== false || strpos($status, 'Part') !== false) {
+                        $status = 'Part Time';
+                      }
+                      echo '<span class="owner-employment">Employment Status: ' . htmlspecialchars($status) . '</span>';
+                    }
+                    // Do NOT show student fields for faculty/non-teaching
+                  } elseif ($role === 'student') {
+                    if (!empty($row['course']) && strtolower($row['course']) !== 'n/a') echo '<span class="owner-course">Course: ' . htmlspecialchars($row['course']) . '</span>';
+                    if (!empty($row['year']) && strtolower($row['year']) !== 'n/a') echo '<span class="owner-year">Year: ' . htmlspecialchars($row['year']) . '</span>';
+                    if (!empty($row['section']) && strtolower($row['section']) !== 'n/a') echo '<span class="owner-section">Section: ' . htmlspecialchars($row['section']) . '</span>';
+                    if (!empty($row['academicYear']) && strtolower($row['academicYear']) !== 'n/a') echo '<span class="owner-acadyear">Academic Year: ' . htmlspecialchars($row['academicYear']) . '</span>';
+                  }
+                  ?>
+                </div>
+              </td>
+              <td>
+                <?php foreach ($owner['vehicles'] as $v): ?>
+                  <div class="plate-number owner-detail-box owner-name" style="display:block; margin-bottom:6px;"><strong><?php echo htmlspecialchars($v['plateNum']); ?></strong></div>
+                <?php endforeach; ?>
+              </td>
+              <td>
+                <?php foreach ($owner['vehicles'] as $v): ?>
+                  <div class="vehicle-type" style="display:block; margin-bottom:6px;"><?php echo htmlspecialchars($v['vehicleType']); ?></div>
+                <?php endforeach; ?>
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <?php foreach ($owner['vehicles'] as $v): ?>
+                    <?php
+                      $hasAssets = isset($v['stickerID']) && !empty($v['stickerID']) && isset($v['carpassid']) && !empty($v['carpassid']);
+                      if ($hasAssets): ?>
+                        <button class="btn-issue" disabled title="Already Issued">Already Issued (<?php echo htmlspecialchars($v['plateNum']); ?>)</button><br>
+                      <?php else: ?>
+                        <button class="btn-issue" data-appid="<?php echo $v['applicationID']; ?>" data-plate="<?php echo htmlspecialchars($v['plateNum']); ?>">Issue RFID & Vehicle Pass</button><br>
+                      <?php endif; ?>
+                  <?php endforeach; ?>
+                </div>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          <?php else: ?>
+            <tr><td colspan="4" class="no-data">No pending records found</td></tr>
+          <?php endif; ?>
+        </tbody>
+      </table>
     </div>
 
     <div class="card">
@@ -243,33 +304,65 @@ include_once '../includes/header.php';
       <table class="rfid-table" id="registeredTable">
         <thead>
           <tr>
-            <th>Sticker ID</th>
             <th>Owner</th>
-            <th>Plate Number</th>
-            <th>Vehicle Type</th>
+            <th>Plate Number(s)</th>
+            <th>Vehicle Type(s)</th>
+            <th>RFID & Vehicle Pass</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
-          <?php if ($registeredResult && $registeredResult->num_rows > 0): ?>
-            <?php while ($row = $registeredResult->fetch_assoc()): ?>
-              <tr>
-                <td><span class="sticker-id"><?php echo htmlspecialchars($row['stickerID'] ?? 'N/A'); ?></span></td>
-                <td>
-                  <div class="owner-info">
-                    <strong><?php echo htmlspecialchars($row['fName'] . ' ' . $row['lName']); ?></strong>
+          <?php
+          if ($registeredResult && $registeredResult->num_rows > 0):
+            // Group vehicles by owner
+            $owners = [];
+            while ($row = $registeredResult->fetch_assoc()) {
+              $ownerKey = $row['OwnerID'];
+              if (!isset($owners[$ownerKey])) {
+                $owners[$ownerKey] = [
+                  'name' => $row['fName'] . ' ' . $row['lName'],
+                  'vehicles' => []
+                ];
+              }
+              $owners[$ownerKey]['vehicles'][] = [
+                'plateNum' => $row['plateNum'],
+                'vehicleType' => $row['vehicleType'],
+                'stickerID' => $row['stickerID'],
+                'carpassid' => $row['carpassid']
+              ];
+            }
+            foreach ($owners as $owner):
+          ?>
+            <tr>
+              <td><strong><?php echo htmlspecialchars($owner['name']); ?></strong></td>
+              <td>
+                <?php foreach ($owner['vehicles'] as $v): ?>
+                  <div><?php echo htmlspecialchars($v['plateNum']); ?></div>
+                <?php endforeach; ?>
+              </td>
+              <td>
+                <?php foreach ($owner['vehicles'] as $v): ?>
+                  <div><?php echo htmlspecialchars($v['vehicleType']); ?></div>
+                <?php endforeach; ?>
+              </td>
+              <td>
+                <?php foreach ($owner['vehicles'] as $v): ?>
+                  <div>
+                    RFID: <span class="sticker-id"><?php echo htmlspecialchars($v['stickerID'] ?? 'N/A'); ?></span><br>
+                    Vehicle Pass: <span><?php echo htmlspecialchars($v['carpassid'] ?? 'N/A'); ?></span>
                   </div>
-                </td>
-                <td><span class="plate-number"><?php echo htmlspecialchars($row['plateNum']); ?></span></td>
-                <td><span class="vehicle-type"><?php echo htmlspecialchars($row['vehicleType']); ?></span></td>
-                <td>
-                  <button class="btn-revoke" data-plate="<?php echo htmlspecialchars($row['plateNum']); ?>"
-                    data-sticker="<?php echo htmlspecialchars($row['stickerID'] ?? ''); ?>">
+                <?php endforeach; ?>
+              </td>
+              <td>
+                <?php foreach ($owner['vehicles'] as $v): ?>
+                  <button class="btn-revoke" data-plate="<?php echo htmlspecialchars($v['plateNum']); ?>"
+                    data-sticker="<?php echo htmlspecialchars($v['stickerID'] ?? ''); ?>">
                     Revoke Access
                   </button>
-                </td>
-              </tr>
-            <?php endwhile; ?>
+                <?php endforeach; ?>
+              </td>
+            </tr>
+          <?php endforeach; ?>
           <?php else: ?>
             <tr>
               <td colspan="5" class="no-data">No registered vehicles found</td>
@@ -283,12 +376,12 @@ include_once '../includes/header.php';
 
 <div id="issueRfidPopup" class="popup-overlay">
   <div class="popup-content minimal-modal">
-    <h3>Issue RFID & Car Pass to <span id="vehiclePlateDisplay"></span></h3>
+    <h3>Issue RFID & Vehicle Pass to <span id="vehiclePlateDisplay"></span></h3>
     <select id="rfidTagSelect">
       <option value="">Select RFID tag...</option>
     </select>
     <select id="carpassIdInput">
-      <option value="">Select Car Pass ID...</option>
+      <option value="">Select Vehicle Pass ID...</option>
     </select>
     <input type="hidden" id="plateNumInput" value="" />
     <input type="hidden" id="registrationCodeInput" value="" />

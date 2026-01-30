@@ -103,13 +103,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $approvalTime = date('Y-m-d H:i:s');
                 // Include schoolID, employment_type, and additional driver info to keep vehicleowner in sync with application
                 $stmt = $conn->prepare("INSERT INTO vehicleowner (OwnerID, schoolID, fName, lName, mName, role, employment_type, email, contact_num, college, course, year, section, academicYear, registrationStatus, approvalTimestamp, drivers_license, additional_driver_name, additional_driver_relationship) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?, ?, ?)");
-                $stmt->bind_param("sssssssssssssssssss", $uniqueCode, $applicant['schoolID'], $applicant['fName'], $applicant['lName'], $applicant['mName'], $applicant['role'], $applicant['employment_type'], $applicant['email'], $applicant['contact_num'], $applicant['college'], $applicant['course'], $applicant['year'], $applicant['section'], $applicant['academicYear'], $approvalTime, $applicant['drivers_license'], $applicant['additional_driver_name'], $applicant['additional_driver_relationship']);
+                if (!$stmt) {
+                    throw new Exception('Prepare failed for vehicleowner: ' . $conn->error);
+                }
+                $stmt->bind_param("ssssssssssssssssss", $uniqueCode, $applicant['schoolID'], $applicant['fName'], $applicant['lName'], $applicant['mName'], $applicant['role'], $applicant['employment_type'], $applicant['email'], $applicant['contact_num'], $applicant['college'], $applicant['course'], $applicant['year'], $applicant['section'], $applicant['academicYear'], $approvalTime, $applicant['drivers_license'], $applicant['additional_driver_name'], $applicant['additional_driver_relationship']);
                 $stmt->execute();
 
+                $vehicleNum = 1;
                 foreach ($vehicles as $vehicle) {
-                    $stmt = $conn->prepare("INSERT INTO vehicle (plateNum, OwnerID, vehicleType, model, manufacturer, color, cubicCapacity, numOfWheels, fuelType, offical_receipt, cert_of_registration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                    $stmt->bind_param("sssssssisss", $vehicle['plateNum'], $uniqueCode, $vehicle['vehicleType'], $vehicle['model'], $vehicle['manufacturer'], $vehicle['color'], $vehicle['cubicCapacity'], $vehicle['numOfWheels'], $vehicle['fuelType'], $vehicle['offical_receipt'], $vehicle['cert_of_registration']);
+                    // Generate unique car pass ID and code for each vehicle
+                    $carPassId = $uniqueCode . '-' . $vehicleNum;
+                    $vehicleCode = $uniqueCode . '-' . $vehicleNum;
+                    $insertCols = [
+                        'plateNum', 'OwnerID', 'vehicleType', 'model', 'manufacturer', 'color',
+                        'cubicCapacity', 'numOfWheels', 'fuelType', 'offical_receipt', 'cert_of_registration', 'carpassid'
+                    ];
+                    $insertVals = [
+                        $vehicle['plateNum'], $uniqueCode, $vehicle['vehicleType'], $vehicle['model'], $vehicle['manufacturer'], $vehicle['color'],
+                        $vehicle['cubicCapacity'], $vehicle['numOfWheels'], $vehicle['fuelType'], $vehicle['offical_receipt'], $vehicle['cert_of_registration'], $carPassId
+                    ];
+                    $placeholders = implode(',', array_fill(0, count($insertCols), '?'));
+                    $types = 'sssssssissss';
+                    $sql = "INSERT INTO vehicle (" . implode(',', $insertCols) . ") VALUES ($placeholders)";
+                    $stmt = $conn->prepare($sql);
+                    if (!$stmt) {
+                        throw new Exception('Prepare failed for vehicle: ' . $conn->error . ' | SQL: ' . $sql);
+                    }
+                    $stmt->bind_param($types, ...$insertVals);
                     $stmt->execute();
+                    $vehicleNum++;
                 }
 
                 // Update applications table with status AND reviewed_by
@@ -230,46 +252,54 @@ include_once '../includes/header.php';
                     <span class="info-label">Contact Number:</span>
                     <span class="info-value"><?php echo htmlspecialchars($applicant['contact_num'] ?? ''); ?></span>
                 </div>
+
                 <div class="info-item">
                     <span class="info-label">College:</span>
                     <span class="info-value"><?php echo htmlspecialchars($applicant['college'] ?? ''); ?></span>
                 </div>
 
-                <?php if ($applicant['role'] === 'student' && !empty($applicant['course'])): ?>
-                    <div class="info-item">
-                        <span class="info-label">Course:</span>
-                        <span class="info-value"><?php echo htmlspecialchars($applicant['course']); ?></span>
-                    </div>
-                <?php endif; ?>
-
-                <?php if (!empty($applicant['year'])): ?>
-                    <div class="info-item">
-                        <span class="info-label">Year Level:</span>
-                        <span class="info-value"><?php echo htmlspecialchars($applicant['year']); ?></span>
-                    </div>
-                <?php endif; ?>
-
-                <?php if (!empty($applicant['section'])): ?>
-                    <div class="info-item">
-                        <span class="info-label">Section:</span>
-                        <span class="info-value"><?php echo htmlspecialchars($applicant['section']); ?></span>
-                    </div>
-                <?php endif; ?>
-
-                <?php if ($applicant['role'] === 'student' && !empty($applicant['academicYear'])): ?>
-                    <div class="info-item">
-                        <span class="info-label">Academic Year:</span>
-                        <span class="info-value"><?php echo htmlspecialchars($applicant['academicYear']); ?></span>
-                    </div>
-                <?php endif; ?>
-
-                <?php if (($applicant['role'] === 'faculty' || $applicant['role'] === 'non-teaching') && !empty($applicant['employment_type'])): ?>
-                    <div class="info-item">
-                        <span class="info-label">Employment Status:</span>
-                        <span class="info-value">
-                            <?php echo htmlspecialchars(ucwords(str_replace('_', ' ', $applicant['employment_type']))); ?>
-                        </span>
-                    </div>
+                <?php if ($applicant['role'] === 'student'): ?>
+                    <?php if (!empty($applicant['course'])): ?>
+                        <div class="info-item">
+                            <span class="info-label">Course:</span>
+                            <span class="info-value"><?php echo htmlspecialchars($applicant['course']); ?></span>
+                        </div>
+                    <?php endif; ?>
+                    <?php if (!empty($applicant['year'])): ?>
+                        <div class="info-item">
+                            <span class="info-label">Year Level:</span>
+                            <span class="info-value"><?php echo htmlspecialchars($applicant['year']); ?></span>
+                        </div>
+                    <?php endif; ?>
+                    <?php if (!empty($applicant['section'])): ?>
+                        <div class="info-item">
+                            <span class="info-label">Section:</span>
+                            <span class="info-value"><?php echo htmlspecialchars($applicant['section']); ?></span>
+                        </div>
+                    <?php endif; ?>
+                    <?php if (!empty($applicant['academicYear'])): ?>
+                        <div class="info-item">
+                            <span class="info-label">Academic Year:</span>
+                            <span class="info-value"><?php echo htmlspecialchars($applicant['academicYear']); ?></span>
+                        </div>
+                    <?php endif; ?>
+                <?php elseif ($applicant['role'] === 'faculty' || $applicant['role'] === 'non-teaching'): ?>
+                    <?php if (!empty($applicant['employment_type'])): ?>
+                        <div class="info-item">
+                            <span class="info-label">Employment Status:</span>
+                            <span class="info-value">
+                                <?php
+                                $empType = $applicant['employment_type'];
+                                $empTypeFormatted = '';
+                                if ($empType === 'job_hire') $empTypeFormatted = 'Job Hire';
+                                elseif ($empType === 'permanent') $empTypeFormatted = 'Permanent';
+                                elseif ($empType === 'part_time') $empTypeFormatted = 'Part Time';
+                                else $empTypeFormatted = ucwords(str_replace('_', ' ', $empType));
+                                echo htmlspecialchars($empTypeFormatted);
+                                ?>
+                            </span>
+                        </div>
+                    <?php endif; ?>
                 <?php endif; ?>
 
                 <?php if (!empty($applicant['additional_driver_name']) || !empty($applicant['additional_driver_relationship'])): ?>
@@ -325,7 +355,7 @@ include_once '../includes/header.php';
             <h3>Vehicle Information</h3>
 
             <?php foreach ($vehicles as $index => $vehicle): ?>
-                <div class="vehicle-card">
+                <div class="vehicle-card" style="text-align:left;">
                     <div class="vehicle-header">
                         <h4>Vehicle #<?php echo $index + 1; ?>: <?php echo htmlspecialchars($vehicle['vehicleType']); ?>
                         </h4>

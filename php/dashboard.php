@@ -26,8 +26,8 @@ $stats = [
   'total_users' => 0
 ];
 
-// Get total vehicles
-$result = $conn->query("SELECT COUNT(*) as count FROM vehicle");
+// Get total fully registered vehicles (with both RFID and carpassid)
+$result = $conn->query("SELECT COUNT(*) as count FROM vehicle WHERE stickerID IS NOT NULL AND stickerID != '' AND carpassid IS NOT NULL AND carpassid != ''");
 if ($result) {
   $stats['total_vehicles'] = $result->fetch_assoc()['count'];
 }
@@ -89,8 +89,8 @@ if ($result) {
   $stats['pending_vehicles'] = $result->fetch_assoc()['count'];
 }
 
-// Get total users
-$result = $conn->query("SELECT COUNT(*) as count FROM vehicleowner");
+// Get total owners with at least one fully registered vehicle
+$result = $conn->query("SELECT COUNT(DISTINCT OwnerID) as count FROM vehicle WHERE stickerID IS NOT NULL AND stickerID != '' AND carpassid IS NOT NULL AND carpassid != ''");
 if ($result) {
   $stats['total_users'] = $result->fetch_assoc()['count'];
 }
@@ -104,9 +104,9 @@ if ($result) {
   }
 }
 
-// Get vehicle types data from database
+// Get vehicle types data for fully registered vehicles only
 $vehicleTypes = [];
-$result = $conn->query("SELECT vehicleType, COUNT(*) as count FROM vehicle WHERE vehicleType IS NOT NULL AND vehicleType != '' GROUP BY vehicleType");
+$result = $conn->query("SELECT vehicleType, COUNT(*) as count FROM vehicle WHERE vehicleType IS NOT NULL AND vehicleType != '' AND stickerID IS NOT NULL AND stickerID != '' AND carpassid IS NOT NULL AND carpassid != '' GROUP BY vehicleType");
 if ($result) {
   while ($row = $result->fetch_assoc()) {
     $vehicleTypes[] = $row;

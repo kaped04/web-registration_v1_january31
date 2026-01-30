@@ -17,8 +17,12 @@ require_once 'dbConnection.php';
 $db = new Database();
 $conn = $db->getConnection();
 
-// Get all vehicle owners from vehicleowner table
-$query = "SELECT * FROM vehicleowner ORDER BY lName, fName";
+// Get only vehicle owners with at least one vehicle that has both RFID tag and Car Pass assigned
+$query = "SELECT DISTINCT vo.* FROM vehicleowner vo
+  JOIN vehicle v ON vo.OwnerID = v.OwnerID
+  WHERE v.stickerID IS NOT NULL AND v.stickerID <> ''
+    AND v.carpassid IS NOT NULL AND v.carpassid <> ''
+  ORDER BY vo.lName, vo.fName";
 $result = $conn->query($query);
 
 // Include header
@@ -53,7 +57,7 @@ include_once '../includes/header.php';
     </div>
 
     <div class="card">
-      <table class="data-table">
+      <table class="data-table" style="text-align:left;">
         <thead>
           <tr>
             <th>Name</th>
@@ -77,6 +81,7 @@ include_once '../includes/header.php';
                   </span>
                 </td>
                 <td><?php echo htmlspecialchars($row['email']); ?></td>
+
                 <td>
                   <div class="action-buttons">
                     <button class="btn-view" data-id="<?php echo $row['OwnerID']; ?>">View</button>

@@ -18,11 +18,24 @@ $db = new Database();
 $conn = $db->getConnection();
 
 // Get access logs with user information (exclude failed login attempts)
+
+// Pagination setup
+$logsPerPage = 20;
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
+$offset = ($page - 1) * $logsPerPage;
+
+// Get total logs count
+$countQuery = "SELECT COUNT(*) as total FROM accesslog WHERE action != 'failed_login'";
+$countResult = $conn->query($countQuery);
+$totalLogs = $countResult ? (int)($countResult->fetch_assoc()['total']) : 0;
+$totalPages = max(1, ceil($totalLogs / $logsPerPage));
+
 $query = "SELECT al.*, u.username, u.role 
           FROM accesslog al 
           LEFT JOIN user u ON al.userID = u.userID 
           WHERE al.action != 'failed_login'
-          ORDER BY al.timestamp DESC";
+          ORDER BY al.timestamp DESC
+          LIMIT $logsPerPage OFFSET $offset";
 $result = $conn->query($query);
 
 // Include header
@@ -69,14 +82,8 @@ include_once '../includes/header.php';
         </thead>
         <tbody>
           <?php if ($result && $result->num_rows > 0): ?>
-            <?php
-            $count = 0;
-            $result->data_seek(0); // Reset result pointer
-            while ($row = $result->fetch_assoc()):
-              $count++;
-              $class = $count > 10 ? 'class="hidden-log"' : '';
-              ?>
-              <tr <?php echo $class; ?>>
+            <?php while ($row = $result->fetch_assoc()): ?>
+              <tr>
                 <td><?php echo date('M d, Y H:i:s', strtotime($row['timestamp'])); ?></td>
                 <td><?php echo htmlspecialchars($row['username'] ?? 'Unknown'); ?></td>
                 <td>
@@ -105,15 +112,17 @@ include_once '../includes/header.php';
       </table>
     </div>
 
-    <?php if ($result && $result->num_rows > 10): ?>
-      <div class="text-center-margin-top-20">
-        <button id="viewAllBtn" class="add-btn" onclick="toggleLogs()">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-          <span id="btnText">View All</span>
-        </button>
+    <?php if ($totalPages > 1): ?>
+      <div class="pagination text-center-margin-top-20">
+        <?php if ($page > 1): ?>
+          <a href="?page=<?php echo $page - 1; ?>" class="pagination-btn">&laquo; Prev</a>
+        <?php endif; ?>
+        <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+          <a href="?page=<?php echo $i; ?>" class="pagination-btn<?php if ($i === $page) echo ' active'; ?>"><?php echo $i; ?></a>
+        <?php endfor; ?>
+        <?php if ($page < $totalPages): ?>
+          <a href="?page=<?php echo $page + 1; ?>" class="pagination-btn">Next &raquo;</a>
+        <?php endif; ?>
       </div>
     <?php endif; ?>
   </div>

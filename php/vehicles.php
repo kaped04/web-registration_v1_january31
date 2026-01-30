@@ -17,14 +17,16 @@ require_once 'dbConnection.php';
 $db = new Database();
 $conn = $db->getConnection();
 
-// Get all vehicles from vehicle table with owner info and pending violations count
+// Get only fully registered vehicles (with both RFID tag and car pass)
 $query = "SELECT v.*, vo.fName, vo.lName, vo.email, 
-          COUNT(viol.violationID) as pending_violations
-          FROM vehicle v 
-          LEFT JOIN vehicleowner vo ON v.OwnerID = vo.OwnerID 
-          LEFT JOIN violations viol ON v.plateNum = viol.plateNum AND viol.status = 'pending'
-          GROUP BY v.plateNum
-          ORDER BY v.plateNum";
+                    COUNT(viol.violationID) as pending_violations
+                    FROM vehicle v 
+                    LEFT JOIN vehicleowner vo ON v.OwnerID = vo.OwnerID 
+                    LEFT JOIN violations viol ON v.plateNum = viol.plateNum AND viol.status = 'pending'
+                    WHERE v.stickerID IS NOT NULL AND v.stickerID <> ''
+                        AND v.carpassid IS NOT NULL AND v.carpassid <> ''
+                    GROUP BY v.plateNum
+                    ORDER BY v.plateNum";
 $result = $conn->query($query);
 
 // Include header
@@ -70,64 +72,98 @@ include_once '../includes/header.php';
         </div>
 
         <div class="card">
-            <table class="data-table">
+            <table class="data-table" style="width:100%;">
                 <thead>
                     <tr>
-                        <th>Plate Number</th>
-                        <th>Owner</th>
-                        <th>Vehicle Type</th>
-                        <th>Model</th>
-                        <th>Manufacturer</th>
-                        <th>Violations</th>
-                        <th>Actions</th>
+                        <th style="text-align:left;">Plate Number</th>
+                        <th style="text-align:left;">Owner</th>
+                        <th style="text-align:left;">Vehicle Type</th>
+                        <th style="text-align:left;">Model</th>
+                        <th style="text-align:left;">Manufacturer</th>
+                        <th style="text-align:left;">RFID Tag</th>
+                        <th style="text-align:left;">Car Pass ID</th>
+                        <th style="text-align:left;">Violations</th>
+                        <th style="text-align:left;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php if ($result && $result->num_rows > 0): ?>
-                        <?php while ($row = $result->fetch_assoc()): ?>
-                            <tr>
-                                <td>
-                                    <?php if (empty($row['stickerID']) || empty($row['carpassid'])): ?>
-                                        <span title="Missing RFID or Car Pass" style="color: #f59e0b; margin-right: 5px;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                                class="lucide lucide-alert-triangle">
-                                                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-                                                <path d="M12 9v4" />
-                                                <path d="M12 17h.01" />
-                                            </svg>
-                                        </span>
+                    <?php
+                    if ($result && $result->num_rows > 0):
+                        // Group vehicles by owner
+                        $owners = [];
+                        while ($row = $result->fetch_assoc()) {
+                            $ownerKey = $row['OwnerID'];
+                            if (!isset($owners[$ownerKey])) {
+                                $owners[$ownerKey] = [
+                                    'name' => trim(($row['fName'] ?? '') . ' ' . ($row['lName'] ?? '')),
+                                    'vehicles' => []
+                                ];
+                            }
+                            $owners[$ownerKey]['vehicles'][] = [
+                                'plateNum' => $row['plateNum'],
+                                'vehicleType' => $row['vehicleType'],
+                                'model' => $row['model'],
+                                'manufacturer' => $row['manufacturer'],
+                                'stickerID' => $row['stickerID'],
+                                'carpassid' => $row['carpassid'],
+                                'pending_violations' => $row['pending_violations']
+                            ];
+                        }
+                        foreach ($owners as $owner):
+                    ?>
+                        <tr>
+                            <td style="text-align:left;">
+                                <?php foreach ($owner['vehicles'] as $v): ?>
+                                    <div><?php echo htmlspecialchars($v['plateNum']); ?></div>
+                                <?php endforeach; ?>
+                            </td>
+                            <td style="text-align:left;"><div class="owner-info"><strong><?php echo htmlspecialchars($owner['name']); ?></strong></div></td>
+                            <td style="text-align:left;">
+                                <?php foreach ($owner['vehicles'] as $v): ?>
+                                    <div><?php echo htmlspecialchars($v['vehicleType']); ?></div>
+                                <?php endforeach; ?>
+                            </td>
+                            <td style="text-align:left;">
+                                <?php foreach ($owner['vehicles'] as $v): ?>
+                                    <div><?php echo htmlspecialchars($v['model']); ?></div>
+                                <?php endforeach; ?>
+                            </td>
+                            <td style="text-align:left;">
+                                <?php foreach ($owner['vehicles'] as $v): ?>
+                                    <div><?php echo htmlspecialchars($v['manufacturer']); ?></div>
+                                <?php endforeach; ?>
+                            </td>
+                            <td style="text-align:left;">
+                                <?php foreach ($owner['vehicles'] as $v): ?>
+                                    <div><?php echo !empty($v['stickerID']) ? htmlspecialchars($v['stickerID']) : '<span style="color:#f59e0b;">Not Assigned</span>'; ?></div>
+                                <?php endforeach; ?>
+                            </td>
+                            <td style="text-align:left;">
+                                <?php foreach ($owner['vehicles'] as $v): ?>
+                                    <div><?php echo !empty($v['carpassid']) ? htmlspecialchars($v['carpassid']) : '<span style="color:#f59e0b;">Not Assigned</span>'; ?></div>
+                                <?php endforeach; ?>
+                            </td>
+                            <td style="text-align:left;">
+                                <?php foreach ($owner['vehicles'] as $v): ?>
+                                    <?php if ($v['pending_violations'] > 0): ?>
+                                        <div><span class="violation-badge" data-plate="<?php echo $v['plateNum']; ?>" style="cursor: pointer;">⚠️ <?php echo $v['pending_violations']; ?> Pending</span></div>
                                     <?php endif; ?>
-                                    <?php echo htmlspecialchars($row['plateNum']); ?>
-                                </td>
-                                <td>
-                                    <div class="owner-info">
-                                        <strong><?php echo htmlspecialchars(($row['fName'] ?? '') . ' ' . ($row['lName'] ?? '')); ?></strong>
-                                    </div>
-                                </td>
-                                <td><?php echo htmlspecialchars($row['vehicleType']); ?></td>
-                                <td><?php echo htmlspecialchars($row['model']); ?></td>
-                                <td><?php echo htmlspecialchars($row['manufacturer']); ?></td>
-                                <td>
-                                    <?php if ($row['pending_violations'] > 0): ?>
-                                        <span class="violation-badge" data-plate="<?php echo $row['plateNum']; ?>" style="cursor: pointer;">⚠️
-                                            <?php echo $row['pending_violations']; ?> Pending</span>
+                                <?php endforeach; ?>
+                            </td>
+                            <td style="text-align:left;">
+                                <div class="action-buttons">
+                                    <button class="btn-view" data-owner="<?php echo htmlspecialchars($owner['name']); ?>">View</button>
+                                    <?php if ($_SESSION['role'] === 'SSEDMMO Admin'): ?>
+                                        <button class="btn-edit" data-owner="<?php echo htmlspecialchars($owner['name']); ?>">Edit</button>
+                                        <button class="btn-delete" data-owner="<?php echo htmlspecialchars($owner['name']); ?>">Delete</button>
                                     <?php endif; ?>
-                                </td>
-                                <td>
-                                    <div class="action-buttons">
-                                        <button class="btn-view" data-plate="<?php echo $row['plateNum']; ?>">View</button>
-                                        <?php if ($_SESSION['role'] === 'SSEDMMO Admin'): ?>
-                                            <button class="btn-edit" data-plate="<?php echo $row['plateNum']; ?>">Edit</button>
-                                            <button class="btn-delete" data-plate="<?php echo $row['plateNum']; ?>">Delete</button>
-                                        <?php endif; ?>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endwhile; ?>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="7" class="no-data">No vehicles found</td>
+                            <td colspan="9" class="no-data">No vehicles found</td>
                         </tr>
                     <?php endif; ?>
                 </tbody>
@@ -137,7 +173,7 @@ include_once '../includes/header.php';
 </main>
 
 <div id="addModal" class="modal">
-    <div class="modal-content">
+    <div class="modal-content" style="text-align:left;">
         <span class="close">&times;</span>
         <h3>Add New Vehicle</h3>
         <form id="addForm">
@@ -148,7 +184,7 @@ include_once '../includes/header.php';
                 <select id="addOwnerID" name="ownerID" required>
                     <option value="">Select Owner</option>
                     <?php
-                    $ownerQuery = "SELECT OwnerID, fName, lName, email FROM vehicleowner ORDER BY lName, fName";
+                    $ownerQuery = "SELECT vo.OwnerID, vo.fName, vo.lName, vo.email FROM vehicleowner vo WHERE EXISTS (SELECT 1 FROM vehicle v WHERE v.OwnerID = vo.OwnerID AND v.stickerID IS NOT NULL AND v.stickerID != '' AND v.carpassid IS NOT NULL AND v.carpassid != '') ORDER BY vo.lName, vo.fName";
                     $ownerResult = $conn->query($ownerQuery);
                     if ($ownerResult && $ownerResult->num_rows > 0) {
                         while ($owner = $ownerResult->fetch_assoc()) {

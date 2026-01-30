@@ -331,12 +331,21 @@
 }
 
 .vehicle-type {
+  display: inline-block;
   background: #e0f2fe;
   color: #0277bd;
-  padding: 4px 8px;
-  border-radius: 12px;
-  font-size: 12px;
+  padding: 7px 12px;
+  border-radius: 7px;
+  margin-bottom: 6px;
+  font-size: 13px;
   font-weight: 500;
+  min-width: 40px;
+  max-width: 180px;
+  width: auto;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: normal;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
 }
 
 .rfid-tag {
@@ -661,4 +670,41 @@
 .btn-approve:hover {
   background: #059669;
   transform: translateY(-1px);
+}
+.owner-detail-box {
+  display: inline-block;
+  background: #f3f4f6;
+  color: #374151;
+  padding: 7px 12px;
+  border-radius: 7px;
+  margin: 5px 6px 5px 0;
+  font-size: 13px;
+  font-weight: 500;
+  max-width: 160px;
+  min-width: 60px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: normal;
+  vertical-align: middle;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.owner-name {
+  background: none;
+  color: #222;
+}
+.owner-date {
+  background: #f8fafc;
+  color: #6c757d;
+}
+.owner-regcode {
+  background: #fef9c3;
+  color: #b45309;
+}
+.owner-employment {
+  background: #f3e8ff;
+  color: #7c3aed;
+}
+.owner-course, .owner-year, .owner-section, .owner-acadyear {
+  background: #f1f5f9;
+  color: #334155;
 }
