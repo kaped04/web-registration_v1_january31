@@ -1,0 +1,215 @@
+/* Standardized Table Styles */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  /* Consistent shadow */
+  table-layout: fixed;
+}
+
+.data-table th,
+.data-table td {
+  padding: 16px;
+  text-align: left;
+  border-bottom: 1px solid #f0f0f0;
+  vertical-align: middle;
+}
+
+.data-table th {
+  background-color: #f8f9fa;
+  font-weight: 600;
+  color: #374151;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.data-table tbody tr {
+  transition: background-color 0.2s ease;
+}
+
+.data-table tbody tr:hover {
+  background-color: #f8f9fa;
+}
+
+.data-table td {
+  color: #4b5563;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Role Badges */
+.role-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.role-student {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.role-faculty {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.role-non-teaching {
+  background-color: #f3f4f6;
+  color: #1f2937;
+}
+
+.role-visitor {
+  background-color: #fce7f3;
+  color: #9d174d;
+}
+
+/* Status Badges for Log Entries */
+.status-in {
+  color: #166534;
+  font-weight: 600;
+}
+
+.status-out {
+  color: #991b1b;
+  font-weight: 600;
+}
+
+/* Top Bar Styles */
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  gap: 1.5rem;
+}
+
+.top-bar-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  flex: 1;
+}
+
+.search-box {
+  display: flex;
+  gap: 0;
+}
+
+.search-box input {
+  padding: 10px 14px;
+  border-radius: 8px 0 0 8px;
+  border: 1px solid #ccc;
+  width: 250px;
+  outline: none;
+}
+
+.search-btn {
+  background: #f2f5fc;
+  border: 1px solid #ccc;
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+  padding: 0 16px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.search-btn:hover {
+  background: #e3f0ff;
+}
+
+.right-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+
+.generate-report-btn {
+  background: #2d6cdf;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 22px;
+  font-size: 1em;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 8px rgba(45, 108, 223, 0.08);
+  transition: background 0.18s, color 0.18s;
+}
+
+.generate-report-btn:hover {
+  background: #1a3e7a;
+  color: #fff;
+}
+
+/* --- Gate Traffic Buttons --- */
+.traffic-btn-group {
+  display: flex;
+  justify-content: flex-end;
+
+}
+
+.traffic-btn-box {
+  position: relative;
+  display: flex;
+  background: #e8ebee;
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 0 1px 4px rgba(26, 115, 232, 0.04);
+  min-width: 210px;
+
+}
+
+.traffic-btn {
+  position: relative;
+  background: none;
+  border: none;
+  color: #1a73e8;
+  padding: 8px 22px;
+  border-radius: 6px;
+  font-size: 0.98rem;
+  cursor: pointer;
+  z-index: 2;
+  transition: color 0.1s;
+  font-weight: 500;
+}
+
+.traffic-btn:not(:last-child) {
+  margin-right: 2px;
+}
+
+.traffic-btn.active {
+  color: #fff;
+}
+
+.traffic-btn:hover {
+  color: #0d448b;
+}
+
+.traffic-btn-slider {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: 36px;
+  background: #2d6cdf;
+  border-radius: 5px;
+  transition: left 0.2s cubic-bezier(.4, 1, .6, 1), width 0.2s cubic-bezier(.4, 1, .6, 1), background 0.18s;
+  z-index: 1;
+  box-shadow: 0 2px 8px rgba(45, 108, 223, 0.10);
+}
