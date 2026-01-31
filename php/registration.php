@@ -171,7 +171,7 @@ require_once 'dbConnection.php';
           <div id="employmentTypeField" class="hidden">
             <label>Employment Status</label>
             <select name="employment_type">
-              <option value="" disabled selected>Select Employment Type</option>
+              <option value="" disabled selected>Select Employment Status</option>
               <option value="permanent">Permanent</option>
               <option value="job_hire">Job Hire</option>
               <option value="part_time">Part-time</option>

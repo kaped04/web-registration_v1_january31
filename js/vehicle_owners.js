@@ -46,20 +46,39 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(data => {
                     if (data.success) {
                         const owner = data.owner;
-                        document.getElementById('viewOwnerContent').innerHTML = `
+                        // Function to capitalize employment type
+                        function capitalizeEmploymentType(type) {
+                            if (!type) return '';
+                            return type.split('_').map(word =>
+                                word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+                            ).join(' ');
+                        }
+
+                        let modalContent = `
                             <p><strong>Owner ID:</strong> ${owner.OwnerID}</p>
                             <p><strong>Name:</strong> ${owner.fName} ${owner.lName} ${owner.mName || ''}</p>
                             <p><strong>Role:</strong> ${owner.role}</p>
                             <p><strong>Email:</strong> ${owner.email}</p>
                             <p><strong>Contact:</strong> ${owner.contact_num}</p>
-                            <p><strong>College:</strong> ${owner.college}</p>
+                            <p><strong>College:</strong> ${owner.college}</p>`;
+
+                        // Only show course, year, section, academic year for students
+                        if (owner.role === 'student') {
+                            modalContent += `
                             <p><strong>Course:</strong> ${owner.course || 'N/A'}</p>
                             <p><strong>Year:</strong> ${owner.year || 'N/A'}</p>
                             <p><strong>Section:</strong> ${owner.section || 'N/A'}</p>
-                            <p><strong>Academic Year:</strong> ${owner.academicYear || 'N/A'}</p>
-                            ${owner.employment_type ? `<p><strong>Employment Type:</strong> ${owner.employment_type}</p>` : ''}
-                            <p><strong>Status:</strong> ${owner.registrationStatus}</p>
-                        `;
+                            <p><strong>Academic Year:</strong> ${owner.academicYear || 'N/A'}</p>`;
+                        }
+
+                        // Show employment status for faculty and non-teaching personnel
+                        if ((owner.role === 'faculty' || owner.role === 'non-teaching') && owner.employment_type) {
+                            modalContent += `<p><strong>Employment Status:</strong> ${capitalizeEmploymentType(owner.employment_type)}</p>`;
+                        }
+
+                        modalContent += `<p><strong>Status:</strong> ${owner.registrationStatus}</p>`;
+
+                        document.getElementById('viewOwnerContent').innerHTML = modalContent;
                         document.getElementById('viewOwnerModal').style.display = 'flex'; // Changed to flex for centering if CSS supports it, or block
                         // Ensure modal display style matches CSS
                     } else {

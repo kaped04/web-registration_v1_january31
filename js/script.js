@@ -94,13 +94,14 @@ if (!window._scriptJSInitialized) {
   });
 
   // Back button for documents step
-  document
-    .getElementById("backToVehicle")
-    .addEventListener("click", function () {
+  const backToVehicleBtn = document.getElementById("backToVehicle");
+  if (backToVehicleBtn) {
+    backToVehicleBtn.addEventListener("click", function () {
       documentsFormStep.classList.add("hidden");
       vehicleFormStep.classList.remove("hidden");
       setStepIndicator(2);
     });
+  }
 
   // Step indicator elements
   const indicator1 = document.getElementById("step-indicator-1");
@@ -207,23 +208,25 @@ if (!window._scriptJSInitialized) {
     });
 
   // Continue button for Step 3 (Documents) to show Step 4 (Submit Section)
-  document
-    .getElementById("documentsToSubmit")
-    .addEventListener("click", function () {
+  const documentsToSubmitBtn = document.getElementById("documentsToSubmit");
+  if (documentsToSubmitBtn) {
+    documentsToSubmitBtn.addEventListener("click", function () {
       documentsFormStep.classList.add("hidden");
       document.querySelector(".submit-section").classList.remove("hidden");
       setStepIndicator(3); // Keep the indicator at step 3
       document.querySelector(".step-indicator").style.display = "none"; // Hide step indicator
     });
+  }
 
   // Show submit-section and hide documentsFormStep on submit
-  document
-    .getElementById("registrationForm")
-    .addEventListener("submit", function (e) {
+  const registrationFormElement = document.getElementById("registrationForm");
+  if (registrationFormElement) {
+    registrationFormElement.addEventListener("submit", function (e) {
       e.preventDefault(); // Prevent actual form submission
       documentsFormStep.classList.add("hidden");
       document.querySelector(".submit-section").classList.remove("hidden");
       setStepIndicator(3); // Optionally keep the indicator at step 3
       document.querySelector(".step-indicator").style.display = "none"; // Hide step indicator
     });
+  }
 }

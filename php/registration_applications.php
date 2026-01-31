@@ -70,15 +70,23 @@ if (!empty($search)) {
 $whereClause = !empty($whereConditions) ? "WHERE " . implode(" AND ", $whereConditions) : "";
 
 // Get unique applications (group by user info to avoid duplicates for multiple vehicles)
-$query = "SELECT *, MIN(applicationID) as firstAppId, 
+// Only hide applications where applicant has BOTH RFID AND car pass (fully registered)
+$query = "SELECT a.*, MIN(a.applicationID) as firstAppId, 
          CASE 
-           WHEN registrationStatus = 'approved' THEN 
-             (SELECT approvalTimestamp FROM vehicleowner WHERE fName = applications.fName AND lName = applications.lName AND email = applications.email LIMIT 1)
-           WHEN registrationStatus = 'rejected' THEN 
-             (SELECT MAX(applicationDate) FROM applications a2 WHERE a2.fName = applications.fName AND a2.lName = applications.lName AND a2.email = applications.email AND a2.registrationStatus = 'rejected')
+           WHEN a.registrationStatus = 'approved' THEN 
+             (SELECT approvalTimestamp FROM vehicleowner WHERE fName = a.fName AND lName = a.lName AND email = a.email LIMIT 1)
+           WHEN a.registrationStatus = 'rejected' THEN 
+             (SELECT MAX(applicationDate) FROM applications a2 WHERE a2.fName = a.fName AND a2.lName = a.lName AND a2.email = a.email AND a2.registrationStatus = 'rejected')
            ELSE NULL
          END as statusTimestamp
-         FROM applications $whereClause GROUP BY fName, lName, email ORDER BY applicationDate DESC";
+         FROM applications a
+         WHERE NOT EXISTS (
+           SELECT 1 FROM vehicle v 
+           WHERE v.OwnerID = a.OwnerID 
+           AND v.stickerID IS NOT NULL AND v.stickerID != ''
+           AND v.carpassid IS NOT NULL AND v.carpassid != ''
+         )
+         $whereClause GROUP BY a.fName, a.lName, a.email ORDER BY a.applicationDate DESC";
 $applications = $conn->query($query);
 
 // Include header

@@ -15,105 +15,156 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Filter by status
     const filterStatus = document.getElementById('filterStatus');
-        // View/Edit/Delete action buttons (per owner) - single event delegation for dynamic/robust binding
-        document.querySelector('.data-table tbody').addEventListener('click', function(e) {
-            if (e.target.classList.contains('btn-view')) {
-                const ownerName = e.target.getAttribute('data-owner');
-                fetch('ajax/get_owner_vehicles.php?owner=' + encodeURIComponent(ownerName))
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success && data.vehicles.length > 0) {
-                            let html = '';
-                            data.vehicles.forEach(vehicle => {
-                                let additionalDriverHtml = '';
-                                if (vehicle.driverName && vehicle.driverName.trim() !== '') {
-                                    additionalDriverHtml = `
-                                        <hr style="margin: 18px 0; border: 1px solid #e5e7eb;">
-                                        <h4 style="margin-bottom: 12px; color: #374151; font-size:1.15em;">Additional Driver</h4>
-                                        <p style="font-size:1.08em;"><strong>Driver Name:</strong> ${vehicle.driverName}</p>
-                                        <p style="font-size:1.08em;"><strong>Relationship:</strong> ${vehicle.driverRelationship || 'N/A'}</p>
-                                    `;
-                                }
 
-                                let ownerDetails = '';
-                                const role = vehicle.role;
-                                if (role === 'student') {
-                                    if (vehicle.course && vehicle.course.toLowerCase() !== 'n/a') ownerDetails += `<p style="font-size:1.08em;"><strong>Course:</strong> ${vehicle.course}</p>`;
-                                    if (vehicle.year && vehicle.year.toLowerCase() !== 'n/a') ownerDetails += `<p style="font-size:1.08em;"><strong>Year:</strong> ${vehicle.year}</p>`;
-                                    if (vehicle.section && vehicle.section.toLowerCase() !== 'n/a') ownerDetails += `<p style="font-size:1.08em;"><strong>Section:</strong> ${vehicle.section}</p>`;
-                                    if (vehicle.academicYear && vehicle.academicYear.toLowerCase() !== 'n/a') ownerDetails += `<p style="font-size:1.08em;"><strong>Academic Year:</strong> ${vehicle.academicYear}</p>`;
-                                } else if (role === 'faculty' || role === 'non-teaching') {
-                                    if (vehicle.employment_type && vehicle.employment_type.toLowerCase() !== 'n/a') {
-                                        let status = vehicle.employment_type.replace(/_/g, ' ').toLowerCase();
-                                        status = status.replace(/\b\w/g, c => c.toUpperCase());
-                                        if (status.includes('Job')) status = 'Job Hire';
-                                        else if (status.includes('Permanent')) status = 'Permanent';
-                                        else if (status.includes('Part Time') || status.includes('Part')) status = 'Part Time';
-                                        ownerDetails += `<p style="font-size:1.08em;"><strong>Employment Status:</strong> ${status}</p>`;
-                                    }
-                                }
+    // Add Vehicle button handler
+    const addBtn = document.querySelector('.add-btn');
+    if (addBtn) {
+        addBtn.addEventListener('click', function() {
+            document.getElementById('addModal').style.display = 'flex';
+        });
+    }
 
-                                html += `
-                                    <div class="vehicle-details-box" style="border:1.5px solid #e5e7eb; border-radius:12px; margin-bottom:24px; padding:28px 32px; background:#f9fafb; width:100%; max-width:700px; min-width:320px; box-sizing:border-box; text-align:left; font-size:1.13em; box-shadow:0 2px 12px rgba(0,0,0,0.04); margin-left:auto; margin-right:auto;">
-                                        <div style="display:flex; flex-wrap:wrap; gap:32px 48px; justify-content:space-between; align-items:flex-start;">
-                                            <div style="flex:1 1 260px; min-width:220px;">
-                                                <p style="font-size:1.13em;"><strong>Plate Number:</strong> ${vehicle.plateNum}</p>
-                                                <p style="font-size:1.13em;"><strong>Type:</strong> ${vehicle.vehicleType}</p>
-                                                <p style="font-size:1.13em;"><strong>Model:</strong> ${vehicle.model}</p>
-                                                <p style="font-size:1.13em;"><strong>Manufacturer:</strong> ${vehicle.manufacturer}</p>
-                                                <p style="font-size:1.13em;"><strong>Color:</strong> ${vehicle.color}</p>
-                                                <p style="font-size:1.13em;"><strong>Cubic Capacity:</strong> ${vehicle.cubicCapacity || 'N/A'} cc</p>
-                                                <p style="font-size:1.13em;"><strong>Fuel Type:</strong> ${vehicle.fuelType || 'N/A'}</p>
-                                            </div>
-                                            <div style="flex:1 1 260px; min-width:220px;">
-                                                <p style="font-size:1.13em;"><strong>RFID Tag:</strong> ${vehicle.stickerID || 'Not Assigned'}</p>
-                                                <p style="font-size:1.13em;"><strong>Vehicle Pass ID:</strong> ${vehicle.carpassid || 'Not Assigned'}</p>
-                                                ${ownerDetails}
-                                            </div>
-                                        </div>
-                                        ${additionalDriverHtml}
-                                    </div>
+    // View/Edit/Delete action buttons (per owner) - single event delegation for dynamic/robust binding
+    const dataTableBody = document.querySelector('.data-table tbody');
+    if (dataTableBody) {
+        dataTableBody.addEventListener('click', function(e) {
+        if (e.target.classList.contains('btn-view')) {
+            const ownerName = e.target.getAttribute('data-owner');
+            fetch('ajax/get_owner_vehicles.php?owner=' + ownerName)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.vehicles.length > 0) {
+                        let html = '';
+                        data.vehicles.forEach((vehicle, index) => {
+                            let additionalDriverHtml = '';
+                            if (vehicle.driverName && vehicle.driverName.trim() !== '') {
+                                additionalDriverHtml = `
+                                    <hr style="margin: 18px 0; border: 1px solid #e5e7eb;">
+                                    <h4 style="margin-bottom: 12px; color: #374151; font-size:1.15em;">Additional Driver</h4>
+                                    <p style="font-size:1.08em;"><strong>Driver Name:</strong> ${vehicle.driverName}</p>
+                                    <p style="font-size:1.08em;"><strong>Relationship:</strong> ${vehicle.driverRelationship || 'N/A'}</p>
                                 `;
-                            });
-                            const viewContent = document.getElementById('viewContent');
-                            if (viewContent) {
-                                viewContent.innerHTML = html;
-                                viewContent.style.textAlign = 'center';
-                                viewContent.style.width = '100%';
-                                viewContent.style.maxWidth = '800px';
-                                viewContent.style.margin = '0 auto';
                             }
-                            const modalContent = document.querySelector('#viewModal .modal-content');
-                            if (modalContent) {
-                                modalContent.style.display = 'flex';
-                                modalContent.style.flexDirection = 'column';
-                                modalContent.style.alignItems = 'center';
-                                modalContent.style.width = '100%';
-                                modalContent.style.maxWidth = '900px';
+
+                            let ownerDetails = '';
+                            const role = vehicle.role;
+                            if (role === 'student') {
+                                if (vehicle.course && vehicle.course.toLowerCase() !== 'n/a') ownerDetails += `<p style="font-size:1.08em;"><strong>Course:</strong> ${vehicle.course}</p>`;
+                                if (vehicle.year && vehicle.year.toLowerCase() !== 'n/a') ownerDetails += `<p style="font-size:1.08em;"><strong>Year:</strong> ${vehicle.year}</p>`;
+                                if (vehicle.section && vehicle.section.toLowerCase() !== 'n/a') ownerDetails += `<p style="font-size:1.08em;"><strong>Section:</strong> ${vehicle.section}</p>`;
+                                if (vehicle.academicYear && vehicle.academicYear.toLowerCase() !== 'n/a') ownerDetails += `<p style="font-size:1.08em;"><strong>Academic Year:</strong> ${vehicle.academicYear}</p>`;
+                            } else if (role === 'faculty' || role === 'non-teaching') {
+                                if (vehicle.employment_type && vehicle.employment_type.toLowerCase() !== 'n/a') {
+                                    let status = vehicle.employment_type.replace(/_/g, ' ').toLowerCase();
+                                    status = status.replace(/\b\w/g, c => c.toUpperCase());
+                                    if (status.includes('Job')) status = 'Job Hire';
+                                    else if (status.includes('Permanent')) status = 'Permanent';
+                                    else if (status.includes('Part Time') || status.includes('Part')) status = 'Part Time';
+                                    ownerDetails += `<p style="font-size:1.08em;"><strong>Employment Status:</strong> ${status}</p>`;
+                                }
                             }
-                            document.getElementById('viewModal').style.display = 'flex';
-                        } else {
-                            alert('Error: ' + (data.message || 'No vehicles found for this owner'));
+
+                            html += `
+                                <p><strong>Plate Number:</strong> ${vehicle.plateNum}</p>
+                                <p><strong>Type:</strong> ${vehicle.vehicleType}</p>
+                                <p><strong>Model:</strong> ${vehicle.model}</p>
+                                <p><strong>Manufacturer:</strong> ${vehicle.manufacturer}</p>
+                                <p><strong>Color:</strong> ${vehicle.color}</p>
+                                <p><strong>Cubic Capacity:</strong> ${vehicle.cubicCapacity || 'N/A'} cc</p>
+                                <p><strong>Fuel Type:</strong> ${vehicle.fuelType || 'N/A'}</p>
+                                <p><strong>RFID Tag:</strong> ${vehicle.stickerID || 'Not Assigned'}</p>
+                                <p><strong>Vehicle Pass ID:</strong> ${vehicle.carpassid || 'Not Assigned'}</p>
+                                ${ownerDetails}
+                                ${additionalDriverHtml}
+                            `;
+                            if (data.vehicles.length > 1 && index < data.vehicles.length - 1) {
+                                html += '<hr style="margin: 20px 0; border: 1px solid #e5e7eb;">';
+                            }
+                        });
+                        const viewContent = document.getElementById('viewContent');
+                        if (viewContent) {
+                            viewContent.innerHTML = html;
+                            viewContent.style.textAlign = 'left';
                         }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        alert('Failed to load vehicle data. Please check your connection or try again.');
-                    });
-            }
-            // Edit button
-            if (e.target.classList.contains('btn-edit')) {
-                const ownerName = e.target.getAttribute('data-owner');
-                fetch('ajax/get_owner_vehicles.php?owner=' + encodeURIComponent(ownerName))
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success && data.vehicles.length > 0) {
-                            // Remove any previous dropdown to avoid stacking
-                            const editContent = document.getElementById('editContent');
-                            if (editContent) {
-                                const prevDropdown = document.getElementById('editVehicleDropdown');
-                                if (prevDropdown) prevDropdown.parentElement.remove();
+                        const modalContent = document.querySelector('#viewModal .modal-content');
+                        if (modalContent) {
+                            modalContent.style.display = 'block';
+                            const closeBtn = modalContent.querySelector('.close');
+                            if (closeBtn) {
+                                closeBtn.style.position = 'absolute';
+                                closeBtn.style.top = '10px';
+                                closeBtn.style.right = '10px';
+                                closeBtn.style.cursor = 'pointer';
                             }
+                        }
+                        document.getElementById('viewModal').style.display = 'flex';
+                    } else {
+                        alert('Error: ' + (data.message || 'No vehicles found for this owner'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    // Removed alert to prevent pop-up on temporary connection issues
+                });
+        }
+        // Edit button
+        if (e.target.classList.contains('btn-edit')) {
+            const ownerName = e.target.getAttribute('data-owner');
+            console.log('Edit button clicked for owner:', ownerName);
+            
+            fetch('ajax/get_owner_vehicles.php?owner=' + encodeURIComponent(ownerName))
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Received data:', data);
+                    if (data.success && data.vehicles.length > 0) {
+                        // Remove any previous dropdown to avoid stacking
+                        const editModalContent = document.querySelector('#editModal .modal-content');
+                        if (editModalContent) {
+                            const prevDropdown = editModalContent.querySelector('#editVehicleDropdown');
+                            if (prevDropdown) prevDropdown.parentElement.remove();
+                        }
+
+                        function populateEditForm(vehicle) {
+                            console.log('Populating edit form with vehicle:', vehicle);
+                            
+                            // Check if elements exist before setting values
+                            const plateNumEl = document.getElementById('editPlateNum');
+                            const vehicleTypeEl = document.getElementById('editVehicleType');
+                            const modelEl = document.getElementById('editModel');
+                            const manufacturerEl = document.getElementById('editManufacturer');
+                            const colorEl = document.getElementById('editColor');
+                            
+                            if (!plateNumEl || !vehicleTypeEl || !modelEl || !manufacturerEl || !colorEl) {
+                                console.error('Edit form fields not found!');
+                                console.error('editPlateNum:', plateNumEl);
+                                console.error('editVehicleType:', vehicleTypeEl);
+                                console.error('editModel:', modelEl);
+                                console.error('editManufacturer:', manufacturerEl);
+                                console.error('editColor:', colorEl);
+                                return;
+                            }
+                            
+                            plateNumEl.value = vehicle.plateNum || '';
+                            vehicleTypeEl.value = vehicle.vehicleType || '';
+                            modelEl.value = vehicle.model || '';
+                            manufacturerEl.value = vehicle.manufacturer || '';
+                            colorEl.value = vehicle.color || '';
+                            
+                            console.log('Form populated with:');
+                            console.log('  plateNum:', plateNumEl.value);
+                            console.log('  vehicleType:', vehicleTypeEl.value);
+                            console.log('  model:', modelEl.value);
+                            console.log('  manufacturer:', manufacturerEl.value);
+                            console.log('  color:', colorEl.value);
+                        }
+
+                        if (data.vehicles.length > 1) {
                             // Build dropdown for vehicles
                             let dropdownHtml = '<div style="margin-bottom:12px;"><label for="editVehicleDropdown"><strong>Select Vehicle:</strong></label> <select id="editVehicleDropdown">';
                             data.vehicles.forEach((vehicle, idx) => {
@@ -121,105 +172,43 @@ document.addEventListener('DOMContentLoaded', function () {
                             });
                             dropdownHtml += '</select></div>';
 
-                            if (editContent) {
-                                editContent.innerHTML = dropdownHtml + editContent.innerHTML;
-                            }
-
-                            function populateEditForm(vehicle) {
-                                document.getElementById('editPlateNum').value = vehicle.plateNum;
-                                document.getElementById('editVehicleType').value = vehicle.vehicleType;
-                                document.getElementById('editModel').value = vehicle.model;
-                                document.getElementById('editManufacturer').value = vehicle.manufacturer;
-                                document.getElementById('editRFID').value = vehicle.stickerID || '';
-                                document.getElementById('editColor').value = vehicle.color;
+                            // Insert before the form
+                            const form = editModalContent.querySelector('#editForm');
+                            if (form) {
+                                form.insertAdjacentHTML('beforebegin', dropdownHtml);
                             }
 
                             populateEditForm(data.vehicles[0]);
 
-                            document.getElementById('editVehicleDropdown').addEventListener('change', function() {
-                                const idx = parseInt(this.value, 10);
-                                populateEditForm(data.vehicles[idx]);
-                            });
-
-                            document.getElementById('editModal').style.display = 'flex';
+                            const dropdown = document.getElementById('editVehicleDropdown');
+                            if (dropdown) {
+                                dropdown.addEventListener('change', function() {
+                                    const idx = parseInt(this.value, 10);
+                                    populateEditForm(data.vehicles[idx]);
+                                });
+                            } else {
+                                console.error('Edit vehicle dropdown not found');
+                            }
                         } else {
-                            alert('Error: ' + (data.message || 'No vehicles found for this owner'));
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        alert('Failed to load vehicle data. Please check your connection or try again.');
-                    });
-            }
-            // Delete button
-            if (e.target.classList.contains('btn-delete')) {
-                const ownerName = e.target.getAttribute('data-owner');
-                // You may want to implement delete logic here as needed
-                // For now, just show a message
-                alert('Delete action for owner: ' + ownerName);
-            }
-        });
-
-
-        // Edit buttons (per owner, multi-vehicle support)
-        document.querySelectorAll('.btn-edit').forEach(btn => {
-            btn.addEventListener('click', function () {
-                const ownerName = this.getAttribute('data-owner');
-                fetch('ajax/get_owner_vehicles.php?owner=' + encodeURIComponent(ownerName))
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success && data.vehicles.length > 0) {
-                            // Remove any previous dropdown to avoid stacking
-                            const editContent = document.getElementById('editContent');
-                            if (editContent) {
-                                // Remove previous dropdown if exists
-                                const prevDropdown = document.getElementById('editVehicleDropdown');
-                                if (prevDropdown) prevDropdown.parentElement.remove();
-                            }
-                            // Build dropdown for vehicles
-                            let dropdownHtml = '<div style="margin-bottom:12px;"><label for="editVehicleDropdown"><strong>Select Vehicle:</strong></label> <select id="editVehicleDropdown">';
-                            data.vehicles.forEach((vehicle, idx) => {
-                                dropdownHtml += `<option value="${idx}">${vehicle.plateNum} (${vehicle.vehicleType})</option>`;
-                            });
-                            dropdownHtml += '</select></div>';
-
-                            // Insert dropdown above the form
-                            if (editContent) {
-                                editContent.innerHTML = dropdownHtml + editContent.innerHTML;
-                            }
-
-                            // Helper to populate form fields
-                            function populateEditForm(vehicle) {
-                                document.getElementById('editPlateNum').value = vehicle.plateNum;
-                                document.getElementById('editVehicleType').value = vehicle.vehicleType;
-                                document.getElementById('editModel').value = vehicle.model;
-                                document.getElementById('editManufacturer').value = vehicle.manufacturer;
-                                document.getElementById('editRFID').value = vehicle.stickerID || '';
-                                document.getElementById('editColor').value = vehicle.color;
-                                // Add more fields as needed
-                            }
-
-                            // Initial population
+                            // Single vehicle, no dropdown needed
                             populateEditForm(data.vehicles[0]);
-
-                            // Dropdown change event
-                            document.getElementById('editVehicleDropdown').addEventListener('change', function() {
-                                const idx = parseInt(this.value, 10);
-                                populateEditForm(data.vehicles[idx]);
-                            });
-
-                            // Show modal
-                            document.getElementById('editModal').style.display = 'flex';
-                        } else {
-                            alert('Error: ' + (data.message || 'No vehicles found for this owner'));
                         }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        alert('Failed to load vehicle data. Please check your connection or try again.');
-                    });
-            });
+
+                        document.getElementById('editModal').style.display = 'flex';
+                    } else {
+                        alert('Error: ' + (data.message || 'No vehicles found for this owner'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Edit vehicle error:', error);
+                    alert('Failed to load vehicle data. Please check your connection or try again.');
+                });
+        }
         });
+    }
+
+
+
 
         // Delete buttons
         document.querySelectorAll('.btn-delete').forEach(btn => {
@@ -427,24 +416,44 @@ function handleFormSubmit(formId, passwordId, url, modalId, successMsg) {
     verifyAdminPassword(adminPassword)
         .then(success => {
             if (success) {
-                const formData = new FormData(document.getElementById(formId));
+                const form = document.getElementById(formId);
+                const formData = new FormData(form);
+                
+                // Log form data for debugging
+                console.log('Sending form data to:', url);
+                for (let [key, value] of formData.entries()) {
+                    console.log(`${key}: ${value}`);
+                }
+                
                 fetch(url, {
                     method: 'POST',
                     body: formData
                 })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            alert(successMsg);
-                            document.getElementById(modalId).style.display = 'none';
-                            location.reload();
-                        } else {
-                            alert('Error: ' + data.message);
+                    .then(response => {
+                        console.log('Response status:', response.status);
+                        return response.text();
+                    })
+                    .then(text => {
+                        console.log('Raw response:', text);
+                        try {
+                            const data = JSON.parse(text);
+                            console.log('Parsed data:', data);
+                            if (data.success) {
+                                alert(successMsg);
+                                document.getElementById(modalId).style.display = 'none';
+                                location.reload();
+                            } else {
+                                alert('Error: ' + (data.message || 'Unknown error'));
+                            }
+                        } catch (e) {
+                            console.error('Failed to parse JSON:', e);
+                            console.error('Raw text was:', text);
+                            alert('Failed to process request. Please check the server response.');
                         }
                     })
                     .catch(error => {
-                        console.error('Error:', error);
-                        alert('Failed to process request');
+                        console.error('Fetch error:', error);
+                        alert('Failed to process request: ' + error.message);
                     });
             }
         });
@@ -571,9 +580,13 @@ function viewViolations(plateNum) {
                 let violationsHtml = '<h4>Violations for ' + plateNum + '</h4>';
                 if (data.violations.length > 0) {
                     data.violations.forEach(violation => {
+                        // Format violation type with proper capitalization
+                        let violationType = violation.violationType.replace(/_/g, ' ');
+                        violationType = violationType.replace(/\b\w/g, c => c.toUpperCase());
+                        
                         violationsHtml += `
-                  <div class="violation-item">
-                    <p><strong>Type:</strong> ${violation.violationType}</p>
+                  <div class="violation-item" style="text-align: left; margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px;">
+                    <p><strong>Type:</strong> ${violationType}</p>
                     <p><strong>Description:</strong> ${violation.description}</p>
                     <p><strong>Date:</strong> ${violation.violationDate}</p>
                     <button class="btn-resolve" data-id="${violation.violationID}">Resolve</button>
@@ -582,8 +595,14 @@ function viewViolations(plateNum) {
                 } else {
                     violationsHtml += '<p>No pending violations.</p>';
                 }
-                document.getElementById('viewContent').innerHTML = violationsHtml;
-                document.getElementById('viewModal').style.display = 'block';
+                const viewContent = document.getElementById('viewContent');
+                viewContent.innerHTML = violationsHtml;
+                viewContent.style.textAlign = 'left';
+                document.getElementById('viewModal').style.display = 'flex';
+                const modalContent = document.querySelector('#viewModal .modal-content');
+                if (modalContent) {
+                    modalContent.style.display = 'block';
+                }
             } else {
                 alert('Error: ' + data.message);
             }

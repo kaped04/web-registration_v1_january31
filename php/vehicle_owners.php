@@ -174,9 +174,9 @@ include_once '../includes/header.php';
       </div>
 
       <div class="form-group hidden" id="editEmploymentTypeField">
-        <label>Employment Type:</label>
+        <label>Employment Status:</label>
         <select id="editEmploymentType" name="employment_type">
-          <option value="">Select Employment Type</option>
+          <option value="">Select Employment Status</option>
           <option value="permanent">Permanent</option>
           <option value="job_hire">Job Hire</option>
           <option value="part_time">Part-time</option>

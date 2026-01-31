@@ -226,6 +226,75 @@ try {
     }
 
     $conn->commit();
+    
+    // After both RFID and car pass are issued, move applicant to vehicleowner if not already there
+    // Check if applicant exists in vehicleowner
+    $checkOwnerQuery = "SELECT OwnerID FROM vehicleowner WHERE OwnerID = ?";
+    $checkOwnerStmt = $conn->prepare($checkOwnerQuery);
+    $checkOwnerStmt->bind_param("s", $ownerID);
+    $checkOwnerStmt->execute();
+    $ownerResult = $checkOwnerStmt->get_result();
+    
+    // If owner not in vehicleowner table, move the application data there
+    if ($ownerResult->num_rows === 0) {
+        try {
+            $conn->begin_transaction();
+            
+            // Get the most recent application data for this owner
+            $getAppQuery = "SELECT fName, lName, mName, schoolID, role, employment_type, email, contact_num, college, course, year, section, academicYear, drivers_license, additional_driver_name, additional_driver_relationship 
+                           FROM applications WHERE OwnerID = ? ORDER BY applicationDate DESC LIMIT 1";
+            $getAppStmt = $conn->prepare($getAppQuery);
+            $getAppStmt->bind_param("s", $ownerID);
+            $getAppStmt->execute();
+            $appDataResult = $getAppStmt->get_result();
+            
+            if ($appDataResult->num_rows > 0) {
+                $appData = $appDataResult->fetch_assoc();
+                $approvalTime = date('Y-m-d H:i:s');
+                
+                // Insert into vehicleowner if doesn't exist
+                $insertOwnerQuery = "INSERT INTO vehicleowner (OwnerID, fName, lName, mName, schoolID, role, employment_type, email, contact_num, college, course, year, section, academicYear, drivers_license, additional_driver_name, additional_driver_relationship, registrationStatus, approvalTimestamp) 
+                                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?)";
+                $insertOwnerStmt = $conn->prepare($insertOwnerQuery);
+                $insertOwnerStmt->bind_param(
+                    "ssssssssssssssssss",
+                    $ownerID,
+                    $appData['fName'],
+                    $appData['lName'],
+                    $appData['mName'],
+                    $appData['schoolID'],
+                    $appData['role'],
+                    $appData['employment_type'],
+                    $appData['email'],
+                    $appData['contact_num'],
+                    $appData['college'],
+                    $appData['course'],
+                    $appData['year'],
+                    $appData['section'],
+                    $appData['academicYear'],
+                    $appData['drivers_license'],
+                    $appData['additional_driver_name'],
+                    $appData['additional_driver_relationship'],
+                    $approvalTime
+                );
+                
+                if ($insertOwnerStmt->execute()) {
+                    // Mark application as completed (update status to reflect they are now in vehicleowner)
+                    $updateAppStatusQuery = "UPDATE applications SET registrationStatus = 'approved' WHERE OwnerID = ?";
+                    $updateAppStatusStmt = $conn->prepare($updateAppStatusQuery);
+                    $updateAppStatusStmt->bind_param("s", $ownerID);
+                    $updateAppStatusStmt->execute();
+                }
+            }
+            
+            $conn->commit();
+        } catch (Exception $e) {
+            $conn->rollback();
+            // Don't fail the whole transaction, just log the error
+            error_log('Failed to move applicant to vehicleowner: ' . $e->getMessage());
+        }
+    }
+    
     echo json_encode(['success' => true, 'message' => 'Successfully issued']);
 
 } catch (Exception $e) {
